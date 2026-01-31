@@ -3,6 +3,8 @@ package io.endeavour.stocks.dao;
 import io.endeavour.stocks.StockException;
 import io.endeavour.stocks.rowmapper.PriceHistoryRowMapper;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -15,6 +17,8 @@ import java.util.List;
 @Component
 public class PriceHistoryDAO {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PriceHistoryDAO.class);
+
 //    @Autowired
     JdbcTemplate jdbcTemplate;  //This is a class from Spring JDBC framework that we use to get connection and fire queries into the database
 
@@ -26,7 +30,7 @@ public class PriceHistoryDAO {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    public List<StockPriceHistoryVO> getSingleStockPriceHistory(String tickerSymbol, LocalDate tradingDate){
+    public List<StockPriceHistoryVO> getSingleStockPriceHistory(String tickerSymbol, LocalDate fromDate, LocalDate toDate){
         String query = """
                 	 select
                 	 	sph.ticker_symbol,
@@ -39,11 +43,11 @@ public class PriceHistoryDAO {
                 	 	endeavour.stocks_price_history sph
                 	 where
                 	 	sph.ticker_symbol = ?
-                	 	and sph.trading_date = ?
+                	 	and sph.trading_date between ? and ?
                 """;
         try{
             //Passing input parameters into an Object array and feed that array into the query method of jdbcTemplate
-            Object[] inputParams = new Object[]{tickerSymbol,tradingDate};
+            Object[] inputParams = new Object[]{tickerSymbol,fromDate, toDate};
             List<StockPriceHistoryVO> priceHistoryList = jdbcTemplate.query(query, inputParams, new PriceHistoryRowMapper());
             return priceHistoryList;
         }catch(Exception e){
@@ -55,6 +59,7 @@ public class PriceHistoryDAO {
 
 
     public List<StockPriceHistoryVO> getMultiplePriceHistory(List<String> tickersList, LocalDate fromDate, LocalDate toDate) {
+        List<StockPriceHistoryVO> priceHistoryList = null;
         String query = """
                 	 select
                 	 	sph.ticker_symbol,
@@ -74,20 +79,26 @@ public class PriceHistoryDAO {
         mapSqlParameterSource.addValue("stocksList", tickersList);
         mapSqlParameterSource.addValue("toDate", toDate);
         mapSqlParameterSource.addValue("fromDate", fromDate);
+        try{
+            //RowMapper is a lambda function
+            priceHistoryList = namedParameterJdbcTemplate.query(query, mapSqlParameterSource,
+                    (rs, rowNum) -> {
+                        StockPriceHistoryVO stockPriceHistoryVO = new StockPriceHistoryVO(
+                                rs.getString("ticker_symbol"),
+                                rs.getDate("trading_date").toLocalDate()
+                        );
+                        stockPriceHistoryVO.setOpenPrice(rs.getBigDecimal("open_price"));
+                        stockPriceHistoryVO.setClosePrice(rs.getBigDecimal("close_price"));
+                        stockPriceHistoryVO.setHighPrice(rs.getBigDecimal("high_price"));
+                        stockPriceHistoryVO.setLowPrice(rs.getBigDecimal("low_price"));
+                        return stockPriceHistoryVO;
+                    });
 
-        //RowMapper is a lambda function
-        List<StockPriceHistoryVO> priceHistoryList = namedParameterJdbcTemplate.query(query, mapSqlParameterSource,
-                (rs, rowNum) -> {
-                    StockPriceHistoryVO stockPriceHistoryVO = new StockPriceHistoryVO(
-                            rs.getString("ticker_symbol"),
-                            rs.getDate("trading_date").toLocalDate()
-                    );
-                    stockPriceHistoryVO.setOpenPrice(rs.getBigDecimal("open_price"));
-                    stockPriceHistoryVO.setClosePrice(rs.getBigDecimal("close_price"));
-                    stockPriceHistoryVO.setHighPrice(rs.getBigDecimal("high_price"));
-                    stockPriceHistoryVO.setLowPrice(rs.getBigDecimal("low_price"));
-                    return stockPriceHistoryVO;
-                });
+        }catch (Exception e){
+            LOGGER.error("Encountered an exception while retrieving price History for Tickers {}, fromDate {}, toDate {} , the exception root cause being {}",
+                   tickersList, fromDate, toDate, e.getStackTrace());
+            throw new StockException("Error retrieving price history for ticker",e);
+        }
         return priceHistoryList;
     }
 }

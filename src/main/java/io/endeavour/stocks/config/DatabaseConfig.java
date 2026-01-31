@@ -25,7 +25,7 @@ public class DatabaseConfig {
      * the parameters set as spring.datasource in the application.properties file
      * @return
      */
-    @Bean(value = "jdbcTemplate")
+    @Bean(value = "jdbcTemplate")// Singleton
     public JdbcTemplate getJdBCTemplate(){
         return new JdbcTemplate(dataSource);
     }

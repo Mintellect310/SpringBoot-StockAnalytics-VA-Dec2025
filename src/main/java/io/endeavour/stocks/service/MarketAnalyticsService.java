@@ -1,30 +1,73 @@
 package io.endeavour.stocks.service;
 
 import io.endeavour.stocks.dao.PriceHistoryDAO;
+import io.endeavour.stocks.dao.StockFundamentalsDAO;
+import io.endeavour.stocks.vo.StockFundamentalsWithNamesVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class MarketAnalyticsService {
 
-//    @Autowired //Autowire by Type
+    private static final Logger LOGGER = LoggerFactory.getLogger(MarketAnalyticsService.class);
+
+//    @Autowired //Autowire by name
     PriceHistoryDAO priceHistoryDAO;
 
+    StockFundamentalsDAO stockFundamentalsDAO;
+
     @Autowired //Constructor autowiring
-    public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO) {
+    public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO,
+                                  StockFundamentalsDAO stockFundamentalsDAO) {
         this.priceHistoryDAO = priceHistoryDAO;
+        this.stockFundamentalsDAO = stockFundamentalsDAO;
     }
 
-    public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol, LocalDate tradingDate){
-        return priceHistoryDAO.getSingleStockPriceHistory(tickerSymbol, tradingDate);
+    public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol, LocalDate fromDate, LocalDate toDate, Optional<String> sortColumn, Optional<String> sortOrder){
+
+        String sortColumnString = sortColumn.orElse("TRADINGDATE");
+        String sortOrderString = sortOrder.orElse("ASC");
+
+        Comparator sortComparator = switch(sortColumnString.toUpperCase()) {
+            case ("TRADINGDATE") -> Comparator.comparing(StockPriceHistoryVO::getTradingDate);
+            case ("OPENPRICE") -> Comparator.comparing(StockPriceHistoryVO::getOpenPrice);
+            case ("CLOSEPRICE") -> Comparator.comparing(StockPriceHistoryVO::getClosePrice);
+            case ("HIGHPRICE") -> Comparator.comparing(StockPriceHistoryVO::getHighPrice);
+            case ("LOWPRICE") -> Comparator.comparing(StockPriceHistoryVO::getLowPrice);
+            case ("TICKERSYMBOL") -> Comparator.comparing(StockPriceHistoryVO::getTickerSymbol);
+            default -> throw new IllegalStateException("Unexpected Column value entered " + sortColumnString.toUpperCase());
+        };
+
+        //If sortOrder is desc, reverse the comparator
+        if(sortOrderString.equalsIgnoreCase("DESC")){
+            sortComparator = sortComparator.reversed();
+        }
+
+        List<StockPriceHistoryVO> priceHistoryList = priceHistoryDAO.getSingleStockPriceHistory(tickerSymbol, fromDate, toDate);
+
+        priceHistoryList.sort(sortComparator);
+
+        return priceHistoryList;
     }
 
 
     public List<StockPriceHistoryVO> getMultiplePriceHistory(List<String> tickersList, LocalDate fromDate, LocalDate toDate) {
         return priceHistoryDAO.getMultiplePriceHistory(tickersList, fromDate, toDate);
     }
+
+    public List<StockFundamentalsWithNamesVO> getAllStockFundamentalsWithNames(){
+        return stockFundamentalsDAO.getAllStockFundamentalsWithNames()
+                .stream()
+                .sorted(Comparator.comparing(StockFundamentalsWithNamesVO::getTickerName))
+                .toList();
+    }
+
 }
