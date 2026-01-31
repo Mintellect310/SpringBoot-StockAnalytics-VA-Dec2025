@@ -1,28 +1,79 @@
 package io.endeavour.stocks.service;
 
 import io.endeavour.stocks.dao.PriceHistoryDAO;
+import io.endeavour.stocks.dao.StockFundamentalsDAO;
+import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class MarketAnalyticsService {
-    @Autowired // by type
-    PriceHistoryDAO priceHistoryDAO;
 
-    // @Autowired // Constructor Autowiring
-    // public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO) {
-    //     this.priceHistoryDAO = priceHistoryDAO;
-    // }
+    private static final Logger LOGGER = LoggerFactory.getLogger(MarketAnalyticsService.class);
 
-    public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol, LocalDate tradingDate) {
-        return priceHistoryDAO.getSingleStockPriceHistory(tickerSymbol, tradingDate);
+    // @Autowired // by name
+    private PriceHistoryDAO priceHistoryDAO;
+
+    private StockFundamentalsDAO stockFundamentalsDAO;
+
+    @Autowired // Constructor Autowiring
+    public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO, StockFundamentalsDAO stockFundamentalsDAO) {
+        this.priceHistoryDAO = priceHistoryDAO;
+        this.stockFundamentalsDAO = stockFundamentalsDAO;
+    }
+
+    public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol,
+                                                           LocalDate fromDate,
+                                                           LocalDate toDate,
+                                                           Optional<String> sortColumn,
+                                                           Optional<String> sortOrder
+    ) {
+        String sortColumnString = sortColumn.orElse("TRADINGDATE");
+        String sortOrderString = sortOrder.orElse("ASC");
+
+        Comparator<StockPriceHistoryVO> sortComparator = switch (sortColumnString.toUpperCase()) {
+            case "TRADINGDATE" -> Comparator.comparing(StockPriceHistoryVO::getTradingDate);
+            case "OPENPRICE" -> Comparator.comparing(StockPriceHistoryVO::getOpenPrice);
+            case "CLOSEPRICE" -> Comparator.comparing(StockPriceHistoryVO::getClosePrice);
+            case "HIGHPRICE" -> Comparator.comparing(StockPriceHistoryVO::getHighPrice);
+            case "LOWPRICE" -> Comparator.comparing(StockPriceHistoryVO::getLowPrice);
+            case "TICKERSYMBOL" -> Comparator.comparing(StockPriceHistoryVO::getTickerSymbol);
+            default -> throw new IllegalStateException("Unexpected Value: "+sortColumnString.toUpperCase());
+        };
+
+        // If sortOrder is reversed, reverse the comparator
+        if(sortOrderString.equalsIgnoreCase("DESC")) {
+            sortComparator = sortComparator.reversed();
+        }
+
+        List<StockPriceHistoryVO> priceHistoryList = priceHistoryDAO.getSingleStockPriceHistory(tickerSymbol, fromDate, toDate);
+        priceHistoryList.sort(sortComparator);
+
+        return priceHistoryList;
     }
 
     public List<StockPriceHistoryVO> getMultiplePriceHistory(List<String> tickersList, LocalDate fromDate, LocalDate toDate) {
         return priceHistoryDAO.getMultiplePriceHistory(tickersList, fromDate, toDate);
+    }
+
+    public List<StockFundamentalsWithNameVO> getAllStockFundamentalsWithNames() {
+        List<StockFundamentalsWithNameVO> allStockFundamentalsWithNamesList = stockFundamentalsDAO.getAllStockFundamentalsWithNames();
+
+        if (allStockFundamentalsWithNamesList.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No Stock Fundamentals ");
+        }
+
+        allStockFundamentalsWithNamesList.sort(Comparator.comparing(StockFundamentalsWithNameVO::getTickerName));
+        return allStockFundamentalsWithNamesList;
     }
 }

@@ -26,14 +26,15 @@ public class DatabaseConfig {
      * the parameters set as spring.datasource in the application.properties file
      * @return
      */
+    // Scope: Singleton (implied) - you can define other scopes too.
     @Bean(value = "jdbcTemplate")
     public JdbcTemplate getJdbcTemplate() {
         return new JdbcTemplate(dataSource);
     }
 
-    // // Redundant
-    // @Bean(value = "namedParamJdbcTemplate")
-    // public NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {
-    //     return new NamedParameterJdbcTemplate(dataSource);
-    // }
+    // Redundant
+    @Bean(value = "namedParamJdbcTemplate")
+    public NamedParameterJdbcTemplate getNamedParameterJdbcTemplate() {
+        return new NamedParameterJdbcTemplate(dataSource);
+    }
 }
