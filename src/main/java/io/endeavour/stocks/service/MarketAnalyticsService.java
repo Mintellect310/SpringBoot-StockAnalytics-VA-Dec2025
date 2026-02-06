@@ -2,6 +2,8 @@ package io.endeavour.stocks.service;
 
 import io.endeavour.stocks.dao.PriceHistoryDAO;
 import io.endeavour.stocks.dao.StockFundamentalsDAO;
+import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.repository.stocks.StockFundamentalsRepository;
 import io.endeavour.stocks.vo.StockFundamentalsWithNamesVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
 import org.slf4j.Logger;
@@ -21,14 +23,16 @@ public class MarketAnalyticsService {
 
 //    @Autowired //Autowire by name
     PriceHistoryDAO priceHistoryDAO;
-
     StockFundamentalsDAO stockFundamentalsDAO;
+    StockFundamentalsRepository stockFundamentalsRepository;
 
     @Autowired //Constructor autowiring
     public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO,
-                                  StockFundamentalsDAO stockFundamentalsDAO) {
+                                  StockFundamentalsDAO stockFundamentalsDAO,
+                                  StockFundamentalsRepository stockFundamentalsRepository) {
         this.priceHistoryDAO = priceHistoryDAO;
         this.stockFundamentalsDAO = stockFundamentalsDAO;
+        this.stockFundamentalsRepository=stockFundamentalsRepository;
     }
 
     public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol, LocalDate fromDate, LocalDate toDate, Optional<String> sortColumn, Optional<String> sortOrder){
@@ -70,4 +74,7 @@ public class MarketAnalyticsService {
                 .toList();
     }
 
+    public List<StockFundamentals> getAllStockFundamentalsJPA() {
+        return stockFundamentalsRepository.findAll();
+    }
 }
