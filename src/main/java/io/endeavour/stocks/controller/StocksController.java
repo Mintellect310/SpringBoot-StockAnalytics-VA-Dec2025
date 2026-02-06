@@ -1,5 +1,6 @@
 package io.endeavour.stocks.controller;
 
+import io.endeavour.stocks.entity.stocks.StockFundamentals;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
 import io.endeavour.stocks.service.MarketAnalyticsService;
 import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
@@ -91,6 +92,11 @@ public class StocksController {
 
         LOGGER.info("Retrieved {} stock fundamentals records from the database", allStockFundamentalsWithNames.size());
         return allStockFundamentalsWithNames;
+    }
+
+    @GetMapping(value = "/getAllStockFundamentalsJPA")
+    public List<StockFundamentals> getAllStockFundamentalsJPA() {
+        return marketAnalyticsService.getAllStockFundamentalsJPA();
     }
 
     @ExceptionHandler({IllegalStateException.class, NullPointerException.class})

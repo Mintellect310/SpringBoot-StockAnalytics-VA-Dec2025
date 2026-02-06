@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module version="4">
+  <component name="FacetManager">
+    <facet type="jpa" name="JPA">
+      <configuration>
+        <setting name="validation-enabled" value="true" />
+        <setting name="provider-name" value="Hibernate" />
+        <datasource-mapping>
+          <factory-entry name="entityManagerFactory" />
+          <factory-entry name="entityManagerFactoryCrud" value="ded35c32-5dae-47e4-8f3d-b5cb4fade96e" />
+        </datasource-mapping>
+        <naming-strategy-map>
+          <unit-entry name="entityManagerFactory" />
+          <unit-entry name="entityManagerFactoryCrud" />
+        </naming-strategy-map>
+      </configuration>
+    </facet>
+  </component>
+</module>
