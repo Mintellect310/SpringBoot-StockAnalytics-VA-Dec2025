@@ -1,5 +1,6 @@
 package io.endeavour.stocks.controller;
 
+import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
 import io.endeavour.stocks.service.MarketAnalyticsService;
@@ -97,6 +98,11 @@ public class StocksController {
     @GetMapping(value = "/getAllStockFundamentalsJPA")
     public List<StockFundamentals> getAllStockFundamentalsJPA(){
         return marketAnalyticsService.getAllStockFundamentalsJPA();
+    }
+
+    @GetMapping(value = "/getAllSectorsJPA")
+    public List<Sector> getAllSectorsJPA(){
+        return marketAnalyticsService.getAllSectorsJPA();
     }
 
     /**

@@ -2,7 +2,9 @@ package io.endeavour.stocks.service;
 
 import io.endeavour.stocks.dao.PriceHistoryDAO;
 import io.endeavour.stocks.dao.StockFundamentalsDAO;
+import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.repository.stocks.SectorRepository;
 import io.endeavour.stocks.repository.stocks.StockFundamentalsRepository;
 import io.endeavour.stocks.vo.StockFundamentalsWithNamesVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
@@ -12,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -25,14 +28,17 @@ public class MarketAnalyticsService {
     PriceHistoryDAO priceHistoryDAO;
     StockFundamentalsDAO stockFundamentalsDAO;
     StockFundamentalsRepository stockFundamentalsRepository;
+    SectorRepository sectorRepository;
 
     @Autowired //Constructor autowiring
     public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO,
                                   StockFundamentalsDAO stockFundamentalsDAO,
-                                  StockFundamentalsRepository stockFundamentalsRepository) {
+                                  StockFundamentalsRepository stockFundamentalsRepository,
+                                  SectorRepository sectorRepository) {
         this.priceHistoryDAO = priceHistoryDAO;
         this.stockFundamentalsDAO = stockFundamentalsDAO;
         this.stockFundamentalsRepository=stockFundamentalsRepository;
+        this.sectorRepository=sectorRepository;
     }
 
     public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol, LocalDate fromDate, LocalDate toDate, Optional<String> sortColumn, Optional<String> sortOrder){
@@ -75,6 +81,12 @@ public class MarketAnalyticsService {
     }
 
     public List<StockFundamentals> getAllStockFundamentalsJPA() {
-        return stockFundamentalsRepository.findAll();
+        List<StockFundamentals> stocksList = stockFundamentalsRepository.findAll();
+        Collections.sort(stocksList);
+        return stocksList;
+    }
+
+    public List<Sector> getAllSectorsJPA() {
+        return sectorRepository.findAll();
     }
 }

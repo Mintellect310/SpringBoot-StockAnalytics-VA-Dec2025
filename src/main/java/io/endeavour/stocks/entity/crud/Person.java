@@ -1,5 +1,6 @@
 package io.endeavour.stocks.entity.crud;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Generated;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -26,7 +27,10 @@ public class Person {
 //    @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate dob;
 
-    @OneToMany(mappedBy = "person", fetch = FetchType.EAGER) //One person can have multiple addresses - OnetoMany relationship
+    //One person can have multiple addresses - OnetoMany relationship
+    //Cascade ALL will cascade all operations to the associated Child table entity
+    //Orphan removal true will make sure that records in child tables are deleted when the parent table entity is removed
+    @OneToMany(mappedBy = "person", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     List<Address> addressList;
 
     public List<Address> getAddressList() {

@@ -1,9 +1,7 @@
 package io.endeavour.stocks.entity.stocks;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -18,17 +16,84 @@ public class StockFundamentals implements Comparable<StockFundamentals> {
     @Id //Added because ticker_symbol is the primary key for this table
     private String tickerSymbol;
 
-    @Column(name = "sector_id")
-    private int sectorID;
+    @OneToOne
+    @PrimaryKeyJoinColumn
+    @JsonIgnore
+    //n+1 problem with ORM Hibernate manifests here
+    private Stock stock;
 
-    @Column(name = "subsector_id")
-    private int subSectorID;
+    public Stock getStock() {
+        return stock;
+    }
+
+    public void setStock(Stock stock) {
+        this.stock = stock;
+    }
+
+    //    @Column(name = "sector_id")
+//    private int sectorID;
+
+    @ManyToOne
+    @JoinColumn(name = "sector_id")
+    @JsonIgnore
+    private Sector sector;
+
+    public Sector getSector() {
+        return sector;
+    }
+
+    public void setSector(Sector sector) {
+        this.sector = sector;
+    }
+
+//    @Column(name = "subsector_id")
+//    private int subSectorID;
+
+    @ManyToOne
+    @JoinColumn(name = "subsector_id")
+    @JsonIgnore
+    SubSector subSector;
+
+    public SubSector getSubSector() {
+        return subSector;
+    }
+
+    public void setSubSector(SubSector subSector) {
+        this.subSector = subSector;
+    }
 
     @Column(name = "market_cap")
     private BigDecimal marketCap;
 
     @Column(name = "current_ratio")
     private BigDecimal currentRatio;
+
+    /**
+     * Custom getter method to simulate a Join sectorName instance variable is not present,
+     * but this getter method makes Jackson library generate it on the JSON side
+     * @return
+     */
+    public String getSectorName(){
+        return this.getSector().getSectorName();
+    }
+
+    /**
+     * Custom getter method to simulate a Join SubSectorName instance variable is not present,
+     * but this getter method makes Jackson library generate it on the JSON side
+     * @return
+     */
+    public String getSubSectorName(){
+        return this.getSubSector().getSubSectorName();
+    }
+
+    /**
+     * Custom getter method to simulate a Join to get TickerName instance variable is not present,
+     * but this getter method makes Jackson library generate it on the JSON side
+     * @return
+     */
+    public String getTickerName(){
+        return this.getStock().getTickerName();
+    }
 
     public String getTickerSymbol() {
         return tickerSymbol;
@@ -38,20 +103,8 @@ public class StockFundamentals implements Comparable<StockFundamentals> {
         this.tickerSymbol = tickerSymbol;
     }
 
-    public int getSectorID() {
-        return sectorID;
-    }
-
-    public void setSectorID(int sectorID) {
-        this.sectorID = sectorID;
-    }
-
     public int getSubSectorID() {
-        return subSectorID;
-    }
-
-    public void setSubSectorID(int subSectorID) {
-        this.subSectorID = subSectorID;
+        return this.getSubSector().getSubSectorID();
     }
 
     public BigDecimal getMarketCap() {
@@ -86,8 +139,8 @@ public class StockFundamentals implements Comparable<StockFundamentals> {
     public String toString() {
         return "StockFundamentals{" +
                 "tickerSymbol='" + tickerSymbol + '\'' +
-                ", sectorID=" + sectorID +
-                ", subSectorID=" + subSectorID +
+                ", sector=" + sector +
+                ", subSector=" + subSector +
                 ", marketCap=" + marketCap +
                 ", currentRatio=" + currentRatio +
                 '}';
