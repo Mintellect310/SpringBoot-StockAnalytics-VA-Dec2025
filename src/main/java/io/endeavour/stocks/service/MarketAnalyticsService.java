@@ -4,10 +4,14 @@ import io.endeavour.stocks.dao.PriceHistoryDAO;
 import io.endeavour.stocks.dao.StockFundamentalsDAO;
 import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
+import io.endeavour.stocks.entity.stocks.StocksPriceHistoryPK;
 import io.endeavour.stocks.repository.stocks.SectorRepository;
 import io.endeavour.stocks.repository.stocks.StockFundamentalsRepository;
+import io.endeavour.stocks.repository.stocks.StocksPriceHistoryRepository;
 import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import io.endeavour.stocks.vo.TopStockBySectorVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,20 +35,23 @@ public class MarketAnalyticsService {
 
     StockFundamentalsRepository stockFundamentalsRepository;
     SectorRepository sectorRepository;
+    StocksPriceHistoryRepository stocksPriceHistoryRepository;
 
     @Autowired // Constructor Autowiring
-    public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO, StockFundamentalsDAO stockFundamentalsDAO, StockFundamentalsRepository stockFundamentalsRepository, SectorRepository sectorRepository) {
+    public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO, StockFundamentalsDAO stockFundamentalsDAO, StockFundamentalsRepository stockFundamentalsRepository, SectorRepository sectorRepository, StocksPriceHistoryRepository stocksPriceHistoryRepository) {
         this.priceHistoryDAO = priceHistoryDAO;
         this.stockFundamentalsDAO = stockFundamentalsDAO;
         this.stockFundamentalsRepository = stockFundamentalsRepository;
         this.sectorRepository = sectorRepository;
+        this.stocksPriceHistoryRepository = stocksPriceHistoryRepository;
     }
 
-    public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol,
-                                                           LocalDate fromDate,
-                                                           LocalDate toDate,
-                                                           Optional<String> sortColumn,
-                                                           Optional<String> sortOrder
+    public List<StockPriceHistoryVO> getSinglePriceHistory(
+            String tickerSymbol,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Optional<String> sortColumn,
+            Optional<String> sortOrder
     ) {
         String sortColumnString = sortColumn.orElse("TRADINGDATE");
         String sortOrderString = sortOrder.orElse("ASC");
@@ -56,11 +63,11 @@ public class MarketAnalyticsService {
             case "HIGHPRICE" -> Comparator.comparing(StockPriceHistoryVO::getHighPrice);
             case "LOWPRICE" -> Comparator.comparing(StockPriceHistoryVO::getLowPrice);
             case "TICKERSYMBOL" -> Comparator.comparing(StockPriceHistoryVO::getTickerSymbol);
-            default -> throw new IllegalStateException("Unexpected Value: "+sortColumnString.toUpperCase());
+            default -> throw new IllegalStateException("Unexpected Value: " + sortColumnString.toUpperCase());
         };
 
         // If sortOrder is reversed, reverse the comparator
-        if(sortOrderString.equalsIgnoreCase("DESC")) {
+        if (sortOrderString.equalsIgnoreCase("DESC")) {
             sortComparator = sortComparator.reversed();
         }
 
@@ -93,5 +100,21 @@ public class MarketAnalyticsService {
 
     public List<Sector> getAllStocks() {
         return sectorRepository.findAll();
+    }
+
+    public List<StockFundamentals> getStockFundamentalsForSector(int sectorId) {
+        return stockFundamentalsRepository.findBySector_SectorId(sectorId);
+    }
+
+    public Optional<StocksPriceHistory> getSpecificStocksPriceHistory(String tickerSymbol, LocalDate tradingDate) {
+        StocksPriceHistoryPK priceHistoryPK = new StocksPriceHistoryPK();
+        priceHistoryPK.setTickerSymbol(tickerSymbol);
+        priceHistoryPK.setTradingDate(tradingDate);
+
+        return stocksPriceHistoryRepository.findById(priceHistoryPK);
+    }
+
+    public List<TopStockBySectorVO> getTopStockForEachSector() {
+        return stockFundamentalsRepository.getTopStockForEachSector();
     }
 }

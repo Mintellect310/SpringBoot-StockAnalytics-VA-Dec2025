@@ -2,10 +2,13 @@ package io.endeavour.stocks.controller;
 
 import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
+import io.endeavour.stocks.request.SpecificPriceHistoryVO;
 import io.endeavour.stocks.service.MarketAnalyticsService;
 import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import io.endeavour.stocks.vo.TopStockBySectorVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -103,6 +107,30 @@ public class StocksController {
     @GetMapping(value = "/getAllStocks")
     public List<Sector> getAllStocks() {
         return marketAnalyticsService.getAllStocks();
+    }
+
+    @GetMapping(value = "/getStockFundamentalsForSector/{sectorId}")
+    public List<StockFundamentals> getStockFundamentalsForSector(@PathVariable(name = "sectorId") int sectorId) {
+        return marketAnalyticsService.getStockFundamentalsForSector(sectorId);
+    }
+
+    @PostMapping("/getSpecificStocksPriceHistory")
+    public ResponseEntity<StocksPriceHistory> getSpecificStocksPriceHistory(@RequestBody SpecificPriceHistoryVO requestVO) {
+        Optional<StocksPriceHistory> priceHistoryOptional =
+                marketAnalyticsService.getSpecificStocksPriceHistory(requestVO.getTickerSymbol(), requestVO.getTradingDate());
+
+        if(priceHistoryOptional.isPresent()) {
+            return ResponseEntity.of(priceHistoryOptional);
+        } else {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, String.format("Could not find price history for %s", requestVO));
+        }
+    }
+
+    @GetMapping("/getTopStockForEachSector")
+    public List<TopStockBySectorVO> getTopStockForEachSector() {
+        List<TopStockBySectorVO> topStockForEachSectorList = marketAnalyticsService.getTopStockForEachSector();
+        topStockForEachSectorList.sort(Comparator.comparing(TopStockBySectorVO::getSectorName));
+        return topStockForEachSectorList;
     }
 
     @ExceptionHandler({IllegalStateException.class, NullPointerException.class})
