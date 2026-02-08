@@ -1,9 +1,7 @@
 package io.endeavour.stocks.entity.stocks;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 import java.util.Objects;
@@ -18,11 +16,38 @@ public class StockFundamentals implements Comparable<StockFundamentals> {
     @Id
     private String tickerSymbol;
 
-    @Column(name = "sector_id")
-    private int sectorID;
+    @OneToOne
+    @PrimaryKeyJoinColumn
+    @JsonIgnore
+    private Stock stock;
 
-    @Column(name = "subsector_id")
-    private int subSectorID;
+    public String getTickerName() {
+        return this.getStock().getTickerName();
+    }
+
+    public Stock getStock() {
+        return stock;
+    }
+
+    public void setStock(Stock stock) {
+        this.stock = stock;
+    }
+
+    // @Column(name = "sector_id")
+    // private int sectorID;
+
+    @ManyToOne
+    @JoinColumn(name = "sector_id")
+    @JsonIgnore
+    private Sector sector;
+
+    // @Column(name = "subsector_id")
+    // private int subSectorID;
+
+    @ManyToOne
+    @JoinColumn(name = "subsector_id")
+    @JsonIgnore
+    private Subsector subsector;
 
     @Column(name = "market_cap")
     private BigDecimal marketCap;
@@ -38,20 +63,56 @@ public class StockFundamentals implements Comparable<StockFundamentals> {
         this.tickerSymbol = tickerSymbol;
     }
 
-    public int getSectorID() {
-        return sectorID;
+    public Sector getSector() {
+        return sector;
     }
 
-    public void setSectorID(int sectorID) {
-        this.sectorID = sectorID;
+    public void setSector(Sector sector) {
+        this.sector = sector;
     }
 
-    public int getSubSectorID() {
-        return subSectorID;
+    /**
+     * Custom getter method to simulate a join
+     * sectorName instance variable is not present in the <code>endeavour.stock_fundamentals</code> table
+     * but this getter method makes Jackson library generate it on the JSON side
+     *
+     * @return
+     */
+    public String getSectorName() {
+        return this.getSector().getSectorName();
     }
 
-    public void setSubSectorID(int subSectorID) {
-        this.subSectorID = subSectorID;
+    public String getRandomJunk() {
+        return this.getSector().getSectorName() + (this.getSector().getSectorId());
+    }
+
+    // public int getSectorID() {
+    //     return sectorID;
+    // }
+
+    // public void setSectorID(int sectorID) {
+    //     this.sectorID = sectorID;
+    // }
+
+
+    // public int getSubSectorID() {
+    //     return subSectorID;
+    // }
+
+    // public void setSubSectorID(int subSectorID) {
+    //     this.subSectorID = subSectorID;
+    // }
+
+    public Subsector getSubsector() {
+        return subsector;
+    }
+
+    public void setSubsector(Subsector subsector) {
+        this.subsector = subsector;
+    }
+
+    public String getSubSectorName() {
+        return this.getSubsector().getSubsectorName();
     }
 
     public BigDecimal getMarketCap() {
@@ -86,8 +147,8 @@ public class StockFundamentals implements Comparable<StockFundamentals> {
     public String toString() {
         return "StockFundamentals{" +
                 "tickerSymbol='" + tickerSymbol + '\'' +
-                ", sectorID=" + sectorID +
-                ", subSectorID=" + subSectorID +
+                ", sector=" + sector +
+                ", subsector=" + subsector +
                 ", marketCap=" + marketCap +
                 ", currentRatio=" + currentRatio +
                 '}';

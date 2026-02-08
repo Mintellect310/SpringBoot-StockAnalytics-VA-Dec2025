@@ -28,7 +28,9 @@ public class Person {
     private LocalDate dob;
 
     // One person can have multiple addresses - OneToMany relationship
-    @OneToMany(mappedBy = "person", fetch = FetchType.EAGER)
+    // Cascade ALL operations to the associated Child table entity
+    // Orphan removal true will make sure that records in child tables are deleted when the parent table entity is removed
+    @OneToMany(mappedBy = "person", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     List<Address> addressList;
 
     public List<Address> getAddressList() {
