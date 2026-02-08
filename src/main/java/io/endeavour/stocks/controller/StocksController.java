@@ -2,10 +2,13 @@ package io.endeavour.stocks.controller;
 
 import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
+import io.endeavour.stocks.request.SpecificPriceHistoryRequestVO;
 import io.endeavour.stocks.service.MarketAnalyticsService;
 import io.endeavour.stocks.vo.StockFundamentalsWithNamesVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import io.endeavour.stocks.vo.TopStockBySectorVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,6 +106,22 @@ public class StocksController {
     @GetMapping(value = "/getAllSectorsJPA")
     public List<Sector> getAllSectorsJPA(){
         return marketAnalyticsService.getAllSectorsJPA();
+    }
+
+    @GetMapping(value = "/getStockFundamentalsForSector")
+    public List<StockFundamentals> getStockFundamentalsForSector(@RequestParam(value = "sectorID") int sectorID){
+        return marketAnalyticsService.getStockFundamentalsForSector(sectorID);
+    }
+
+    @PostMapping(value = "/getSpecificStockPriceHistory")
+    public ResponseEntity<StocksPriceHistory> getSpecificStockPriceHistory(@RequestBody SpecificPriceHistoryRequestVO requestVO){
+        return ResponseEntity.of(
+                marketAnalyticsService.getSpecificStockPriceHistory(requestVO.getTickerSymbol(), requestVO.getTradingDate()));
+    }
+
+    @GetMapping(value = "/getTopStockForEachSector")
+    public List<TopStockBySectorVO> getTopStockForEachSector(){
+        return marketAnalyticsService.getTopStockForEachSector();
     }
 
     /**

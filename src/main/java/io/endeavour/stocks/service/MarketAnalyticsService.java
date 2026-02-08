@@ -4,10 +4,14 @@ import io.endeavour.stocks.dao.PriceHistoryDAO;
 import io.endeavour.stocks.dao.StockFundamentalsDAO;
 import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
+import io.endeavour.stocks.entity.stocks.StocksPriceHistoryPK;
 import io.endeavour.stocks.repository.stocks.SectorRepository;
 import io.endeavour.stocks.repository.stocks.StockFundamentalsRepository;
+import io.endeavour.stocks.repository.stocks.StocksPriceHistoryRepository;
 import io.endeavour.stocks.vo.StockFundamentalsWithNamesVO;
 import io.endeavour.stocks.vo.StockPriceHistoryVO;
+import io.endeavour.stocks.vo.TopStockBySectorVO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,16 +33,19 @@ public class MarketAnalyticsService {
     StockFundamentalsDAO stockFundamentalsDAO;
     StockFundamentalsRepository stockFundamentalsRepository;
     SectorRepository sectorRepository;
+    StocksPriceHistoryRepository stocksPriceHistoryRepository;
 
     @Autowired //Constructor autowiring
     public MarketAnalyticsService(PriceHistoryDAO priceHistoryDAO,
                                   StockFundamentalsDAO stockFundamentalsDAO,
                                   StockFundamentalsRepository stockFundamentalsRepository,
-                                  SectorRepository sectorRepository) {
+                                  SectorRepository sectorRepository,
+                                  StocksPriceHistoryRepository stocksPriceHistoryRepository) {
         this.priceHistoryDAO = priceHistoryDAO;
         this.stockFundamentalsDAO = stockFundamentalsDAO;
         this.stockFundamentalsRepository=stockFundamentalsRepository;
         this.sectorRepository=sectorRepository;
+        this.stocksPriceHistoryRepository=stocksPriceHistoryRepository;
     }
 
     public List<StockPriceHistoryVO> getSinglePriceHistory(String tickerSymbol, LocalDate fromDate, LocalDate toDate, Optional<String> sortColumn, Optional<String> sortOrder){
@@ -88,5 +95,24 @@ public class MarketAnalyticsService {
 
     public List<Sector> getAllSectorsJPA() {
         return sectorRepository.findAll();
+    }
+
+    public List<StockFundamentals> getStockFundamentalsForSector(int sectorID) {
+        return stockFundamentalsRepository.findBySector_SectorID(sectorID);
+    }
+
+    public Optional<StocksPriceHistory> getSpecificStockPriceHistory(String tickerSymbol, LocalDate tradingDate) {
+
+        StocksPriceHistoryPK priceHistoryPK = new StocksPriceHistoryPK();
+        priceHistoryPK.setTickerSymbol(tickerSymbol);
+        priceHistoryPK.setTradingDate(tradingDate);
+
+        return stocksPriceHistoryRepository.findById(priceHistoryPK);
+    }
+
+    public List<TopStockBySectorVO> getTopStockForEachSector() {
+        List<TopStockBySectorVO> topStockForEachSectorList = stockFundamentalsRepository.getTopStockForEachSector();
+        topStockForEachSectorList.sort(Comparator.comparing(TopStockBySectorVO::getSectorName));
+        return topStockForEachSectorList;
     }
 }
