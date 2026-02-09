@@ -9,9 +9,7 @@ import io.endeavour.stocks.entity.stocks.StocksPriceHistoryPK;
 import io.endeavour.stocks.repository.stocks.SectorRepository;
 import io.endeavour.stocks.repository.stocks.StockFundamentalsRepository;
 import io.endeavour.stocks.repository.stocks.StocksPriceHistoryRepository;
-import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
-import io.endeavour.stocks.vo.StockPriceHistoryVO;
-import io.endeavour.stocks.vo.TopStockBySectorVO;
+import io.endeavour.stocks.vo.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Service
 public class MarketAnalyticsService {
@@ -116,5 +112,23 @@ public class MarketAnalyticsService {
 
     public List<TopStockBySectorVO> getTopStockForEachSector() {
         return stockFundamentalsRepository.getTopStockForEachSector();
+    }
+
+    public List<SectorWithTop3StocksVO> getTop3StockForEachSector() {
+        List<Top3StockBySectorVO> top3StockForEachSectorList = stockFundamentalsRepository.getTop3StockForEachSector();
+
+        Map<Integer, SectorWithTop3StocksVO> sectorIdVOMap = new HashMap<>();
+        top3StockForEachSectorList.forEach(top3StockBySectorVO -> {
+            SectorWithTop3StocksVO sectorWithTop3StocksVO = sectorIdVOMap.computeIfAbsent(top3StockBySectorVO.getSectorId(), sectorId -> new SectorWithTop3StocksVO(sectorId, top3StockBySectorVO.getSectorName()));
+            sectorWithTop3StocksVO.getTopStocks().add(new SFMarketCapOnlyVO(top3StockBySectorVO.getTickerSymbol(), top3StockBySectorVO.getTickerName(), top3StockBySectorVO.getMarketCap()));
+        });
+
+        ArrayList<SectorWithTop3StocksVO> finalOutput = new ArrayList<>(sectorIdVOMap.values());
+        finalOutput.sort(Comparator.comparing(SectorWithTop3StocksVO::getSectorId));
+        finalOutput.forEach(sectorWithTop3StocksVO -> {
+            sectorWithTop3StocksVO.getTopStocks()
+                    .sort(Comparator.comparing(SFMarketCapOnlyVO::getMarketCap).reversed());
+        });
+        return finalOutput;
     }
 }

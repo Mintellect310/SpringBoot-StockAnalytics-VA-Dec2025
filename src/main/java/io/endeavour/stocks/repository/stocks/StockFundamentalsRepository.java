@@ -1,6 +1,7 @@
 package io.endeavour.stocks.repository.stocks;
 
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
+import io.endeavour.stocks.vo.Top3StockBySectorVO;
 import io.endeavour.stocks.vo.TopStockBySectorVO;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -24,4 +25,7 @@ public interface StockFundamentalsRepository extends JpaRepository<StockFundamen
     // this is an Abstract Method
     @Query(name = "StockFundamentals.TopStockBySector", nativeQuery = true)
     List<TopStockBySectorVO> getTopStockForEachSector();
+
+    @Query(name = "StockFundamentals.Top3StockBySector", nativeQuery = true)
+    List<Top3StockBySectorVO> getTop3StockForEachSector();
 }

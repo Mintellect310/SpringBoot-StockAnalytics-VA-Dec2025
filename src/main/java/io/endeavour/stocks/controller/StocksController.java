@@ -6,9 +6,7 @@ import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
 import io.endeavour.stocks.request.SpecificPriceHistoryVO;
 import io.endeavour.stocks.service.MarketAnalyticsService;
-import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
-import io.endeavour.stocks.vo.StockPriceHistoryVO;
-import io.endeavour.stocks.vo.TopStockBySectorVO;
+import io.endeavour.stocks.vo.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -131,6 +129,11 @@ public class StocksController {
         List<TopStockBySectorVO> topStockForEachSectorList = marketAnalyticsService.getTopStockForEachSector();
         topStockForEachSectorList.sort(Comparator.comparing(TopStockBySectorVO::getSectorName));
         return topStockForEachSectorList;
+    }
+
+    @GetMapping("/getTop3StockForEachSector")
+    public List<SectorWithTop3StocksVO> getTop3StockForEachSector() {
+        return marketAnalyticsService.getTop3StockForEachSector();
     }
 
     @ExceptionHandler({IllegalStateException.class, NullPointerException.class})
