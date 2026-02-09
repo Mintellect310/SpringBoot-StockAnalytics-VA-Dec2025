@@ -9,19 +9,15 @@ import io.endeavour.stocks.entity.stocks.StocksPriceHistoryPK;
 import io.endeavour.stocks.repository.stocks.SectorRepository;
 import io.endeavour.stocks.repository.stocks.StockFundamentalsRepository;
 import io.endeavour.stocks.repository.stocks.StocksPriceHistoryRepository;
-import io.endeavour.stocks.vo.StockFundamentalsWithNamesVO;
-import io.endeavour.stocks.vo.StockPriceHistoryVO;
-import io.endeavour.stocks.vo.TopStockBySectorVO;
+import io.endeavour.stocks.vo.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class MarketAnalyticsService {
@@ -114,5 +110,89 @@ public class MarketAnalyticsService {
         List<TopStockBySectorVO> topStockForEachSectorList = stockFundamentalsRepository.getTopStockForEachSector();
         topStockForEachSectorList.sort(Comparator.comparing(TopStockBySectorVO::getSectorName));
         return topStockForEachSectorList;
+    }
+
+    public List<SectorVO> getTop3StockForEachSector() {
+        List<TopStockBySectorVO> topStocksForEachSectorList = stockFundamentalsRepository.getTop3StocksForEachSector();
+
+        List<SectorVO> finalOutputList = new ArrayList<>();
+
+        //Grouping the earliest list by Sector Name
+        Map<String, List<TopStockBySectorVO>> stocksListBySectorNameMap = topStocksForEachSectorList.stream()
+                .collect(Collectors.groupingBy(TopStockBySectorVO::getSectorName));
+
+        //Each entry in the map represents a Sector, so each iteration should result in a SectorVO object
+        stocksListBySectorNameMap.forEach((sectorName, stocksList) -> {
+            SectorVO sectorVO = new SectorVO();
+            sectorVO.setSectorName(sectorName);
+
+            List<StockVO> topStocksList = new ArrayList<>();
+            //Each entry in the list represents a Top Stock, so each iteration should result in a StockVO object and
+            //each of them go into the TopStocksList in SectorVO object
+            stocksList.forEach(eachStock -> {
+                sectorVO.setSectorID(eachStock.getSectorID());
+
+                StockVO stockVO = new StockVO();
+                stockVO.setTickerName(eachStock.getTickerName());
+                stockVO.setTickerSymbol(eachStock.getTickerSymbol());
+                stockVO.setMarketCap(eachStock.getMarketCap());
+                topStocksList.add(stockVO);
+            });
+            sectorVO.setTopStocks(topStocksList);
+            finalOutputList.add(sectorVO);
+
+        });
+        finalOutputList.sort(Comparator.comparing(SectorVO::getSectorName));
+        return finalOutputList;
+    }
+
+    public FundamentalVO getFundamentalPriceHistory(String tickerSymbol, LocalDate startDate, LocalDate endDate) {
+        List<FundamentalsPriceHistoryVO> fundamentalPriceHistoryList = stocksPriceHistoryRepository.getFundamentalPriceHistory(startDate, endDate, tickerSymbol);
+        //Final object to be returned that represents a Stock and its basic Fundamental Details
+        FundamentalVO fundamentalVO = new FundamentalVO();
+
+        //List that contains the tradingHistory for the given stock
+        List<TradingHistoryVO> tradingHistoryVOList = new ArrayList<>();
+
+        //For each iteration of original list, set Fundamental records into the main Fundamentals object and construct
+        // a TradingHistoryVO object and add it to its list
+        fundamentalPriceHistoryList.forEach(eachPriceHistoryRecord -> {
+
+            fundamentalVO.setTickerSymbol(eachPriceHistoryRecord.getTickerSymbol());
+            fundamentalVO.setTickerName(eachPriceHistoryRecord.getTickerName());
+            fundamentalVO.setMarketCap(eachPriceHistoryRecord.getMarketCap());
+            fundamentalVO.setCurrentRatio(eachPriceHistoryRecord.getCurrentRatio());
+
+            //Each iteration of this list is a trading History record, so create the corresponding object for it
+            TradingHistoryVO tradingHistoryVO = new TradingHistoryVO();
+            tradingHistoryVO.setTradingDate(eachPriceHistoryRecord.getTradingDate());
+            tradingHistoryVO.setOpenPrice(eachPriceHistoryRecord.getOpenPrice());
+            tradingHistoryVO.setClosePrice(eachPriceHistoryRecord.getClosePrice());
+            tradingHistoryVO.setHighPrice(eachPriceHistoryRecord.getHighPrice());
+            tradingHistoryVO.setLowPrice(eachPriceHistoryRecord.getLowPrice());
+            tradingHistoryVOList.add(tradingHistoryVO);
+        });
+        //Add the tradingHistory list to the main Fundamentals object
+        fundamentalVO.setTradingHistory(tradingHistoryVOList);
+
+        //Order priceHistory data for that stock by Trading Date desc
+        fundamentalVO.getTradingHistory().sort(Comparator.comparing(TradingHistoryVO::getTradingDate).reversed());
+        return fundamentalVO;
+    }
+
+    public List<StockFundamentals> getTopNStocksNativeSQL(int num) {
+        return stockFundamentalsRepository.getTopNStocksSQL(num);
+    }
+
+    public List<StockFundamentals> getTopNStocksJPQL(int num) {
+        return stockFundamentalsDAO.getTopNStocksJPQL(num);
+    }
+
+    public List<StockFundamentals> getTopNStocksCriteria(int num) {
+        return stockFundamentalsDAO.getTopNStocksCriteriaAPI(num);
+    }
+
+    public List<StockFundamentals> getNonNullCurrentRatioStocks() {
+        return stockFundamentalsRepository.getNonNullCurrentRatioStocks();
     }
 }
