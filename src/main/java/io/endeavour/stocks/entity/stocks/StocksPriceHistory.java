@@ -1,5 +1,6 @@
 package io.endeavour.stocks.entity.stocks;
 
+import io.endeavour.stocks.vo.FundamentalsPriceHistoryVO;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -10,6 +11,46 @@ import java.util.Objects;
 @Entity
 @Table(name = "stocks_price_history", schema = "endeavour")
 @IdClass(value = StocksPriceHistoryPK.class)
+@NamedNativeQuery(
+        name = "StockPriceHistory.FundamentalsPriceHistory",
+        query = """
+                select
+                    sf.ticker_symbol,
+                    sl.ticker_name,
+                    sf.market_cap,
+                    sf.current_ratio,
+                    sph.trading_date,
+                    sph.open_price,
+                    sph.close_price,
+                    sph.high_price,
+                    sph.low_price
+                from
+                    endeavour.stocks_price_history sph
+                join endeavour.stock_fundamentals sf on sf.ticker_symbol = sph.ticker_symbol
+                join endeavour.stocks_lookup sl on sf.ticker_symbol = sl.ticker_symbol
+                where
+                    sf.ticker_symbol = :tickerSymbol
+                and sph.trading_date between :fromDate and :toDate
+                """,
+        resultSetMapping = "StockPriceHistory.FundamentalsPriceHistoryMapping"
+)
+@SqlResultSetMapping(
+        name = "StockPriceHistory.FundamentalsPriceHistoryMapping",
+        classes = @ConstructorResult(
+                targetClass = FundamentalsPriceHistoryVO.class,
+                columns = {
+                        @ColumnResult(name = "ticker_symbol", type = String.class),
+                        @ColumnResult(name = "ticker_name", type = String.class),
+                        @ColumnResult(name = "market_cap", type = BigDecimal.class),
+                        @ColumnResult(name = "current_ratio", type = Double.class),
+                        @ColumnResult(name = "trading_date", type = LocalDate.class),
+                        @ColumnResult(name = "open_price", type = BigDecimal.class),
+                        @ColumnResult(name = "close_price", type = BigDecimal.class),
+                        @ColumnResult(name = "high_price", type = BigDecimal.class),
+                        @ColumnResult(name = "low_price", type = BigDecimal.class)
+                }
+        )
+)
 public class StocksPriceHistory {
 
     @Column(name = "ticker_symbol")

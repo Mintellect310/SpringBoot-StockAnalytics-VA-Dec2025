@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -130,5 +131,45 @@ public class MarketAnalyticsService {
                     .sort(Comparator.comparing(SFMarketCapOnlyVO::getMarketCap).reversed());
         });
         return finalOutput;
+    }
+
+    public FundamentalsPriceHistoryResponseVO getFundamentalsPriceHistory(LocalDate startDate, LocalDate endDate, String tickerSymbol) {
+        List<FundamentalsPriceHistoryVO> fundamentalsPriceHistory = stockFundamentalsRepository.getFundamentalsPriceHistory(startDate, endDate, tickerSymbol);
+
+        FundamentalsPriceHistoryVO fundamentalsPriceHistoryVO = fundamentalsPriceHistory.get(0);
+        String tickerName = fundamentalsPriceHistoryVO.getTickerName();
+        BigDecimal marketCap = fundamentalsPriceHistoryVO.getMarketCap();
+        double currentRatio = fundamentalsPriceHistoryVO.getCurrentRatio();
+
+        FundamentalsPriceHistoryResponseVO responseVO = new FundamentalsPriceHistoryResponseVO(tickerSymbol,
+                tickerName, marketCap, currentRatio);
+
+        fundamentalsPriceHistory.forEach(fphVO -> {
+            TradingHistoryVO e = new TradingHistoryVO(fphVO.getTradingDate());
+            e.setHighPrice(fphVO.getHighPrice());
+            e.setLowPrice(fphVO.getLowPrice());
+            e.setClosePrice(fphVO.getClosePrice());
+            e.setOpenPrice(fphVO.getOpenPrice());
+
+            responseVO.getTradingHistory().add(e);
+        });
+
+        return responseVO;
+    }
+
+    public List<StockFundamentals> getTopNStocksNativeSQL(int limitValue) {
+        return stockFundamentalsRepository.getTopNStocksSQL(limitValue);
+    }
+
+    public List<StockFundamentals> getTopNStocksJPQL(int limitValue) {
+        return stockFundamentalsDAO.getTopNStocksJPQL(limitValue);
+    }
+
+    public List<StockFundamentals> getTopNStocksCriteriaAPI(int limitValue) {
+        return stockFundamentalsDAO.getTopNStocksCriteriaAPI(limitValue);
+    }
+
+    public List<StockFundamentals> getNonNullCurrentRatioStocks() {
+        return stockFundamentalsRepository.getNonNullCurrentRatioStocks();
     }
 }

@@ -1,10 +1,17 @@
 package io.endeavour.stocks.dao;
 
 import io.endeavour.stocks.StockException;
+import io.endeavour.stocks.entity.stocks.StockFundamentals;
 import io.endeavour.stocks.vo.StockFundamentalsWithNameVO;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -15,11 +22,55 @@ import java.util.List;
 public class StockFundamentalsDAO {
     private static final Logger LOGGER = LoggerFactory.getLogger(StockFundamentalsDAO.class);
 
+    @Autowired
+    // Creating entityManager from the EntityManagerFactory of StocksDB
+    @Qualifier(value = "entityManagerFactory")
+    EntityManager entityManager;
+
     private NamedParameterJdbcTemplate namedParameterJdbcTemplate;
 
     @Autowired
     public StockFundamentalsDAO(NamedParameterJdbcTemplate namedParameterJdbcTemplate) {
         this.namedParameterJdbcTemplate = namedParameterJdbcTemplate;
+    }
+
+    /**
+     * Using JPQL through entityManager as JPQL does not support limit functionality natively
+     * @param num
+     * @return
+     */
+    public List<StockFundamentals> getTopNStocksJPQL(int num) {
+        String jpqlQuery = """
+                select
+                    sf
+                from
+                    StockFundamentals sf
+                where
+                    sf.marketCap is not null
+                order by sf.marketCap desc
+                """;
+        TypedQuery<StockFundamentals> query = entityManager.createQuery(jpqlQuery, StockFundamentals.class);
+        query.setMaxResults(num);
+        List<StockFundamentals> resultList = query.getResultList();
+        return resultList;
+    }
+
+    /**
+     * Method that uses Criteria API
+     * @param num top "num" number of stocks by market cap from stock fundamentals table
+     * @return
+     */
+    public List<StockFundamentals> getTopNStocksCriteriaAPI(int num) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<StockFundamentals> criteriaQuery = cb.createQuery(StockFundamentals.class);
+        Root<StockFundamentals> root = criteriaQuery.from(StockFundamentals.class);
+        criteriaQuery.select(root)
+                .where(cb.isNotNull(root.get("marketCap")))
+                .orderBy(cb.desc(root.get("marketCap")));
+        List<StockFundamentals> resultList = entityManager.createQuery(criteriaQuery)
+                .setMaxResults(num)
+                .getResultList();
+        return resultList;
     }
 
     public List<StockFundamentalsWithNameVO> getAllStockFundamentalsWithNames() {

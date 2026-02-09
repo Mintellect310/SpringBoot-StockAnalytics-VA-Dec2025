@@ -136,6 +136,34 @@ public class StocksController {
         return marketAnalyticsService.getTop3StockForEachSector();
     }
 
+    @GetMapping("/stock-fundamentals-price-history/{tickerSymbol}/{fromDate}/{toDate}")
+    public FundamentalsPriceHistoryResponseVO getFundamentalsPriceHistory(
+            @PathVariable(name = "fromDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate startDate,
+            @PathVariable(name = "toDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate endDate,
+            @PathVariable(name = "tickerSymbol") String tickerSymbol) {
+        return marketAnalyticsService.getFundamentalsPriceHistory(startDate, endDate, tickerSymbol);
+    }
+
+    @GetMapping("/getTopNStocksNativeSQL/{n}")
+    public List<StockFundamentals> getTopNStocksNativeSQL(@PathVariable(name = "n") int limitValue) {
+        return marketAnalyticsService.getTopNStocksNativeSQL(limitValue);
+    }
+
+    @GetMapping("/getTopNStocksJPQL")
+    public List<StockFundamentals> getTopNStocksJPQL(@RequestParam(name = "n") int limitValue) {
+        return marketAnalyticsService.getTopNStocksJPQL(limitValue);
+    }
+
+    @GetMapping("/getTopNStocksCriteriaAPI")
+    public List<StockFundamentals> getTopNStocksCriteriaAPI(@RequestParam(name = "n") int limitValue) {
+        return marketAnalyticsService.getTopNStocksCriteriaAPI(limitValue);
+    }
+
+    @GetMapping("/getNonNullCurrentRatioStocks")
+    public List<StockFundamentals> getNonNullCurrentRatioStocks() {
+        return marketAnalyticsService.getNonNullCurrentRatioStocks();
+    }
+
     @ExceptionHandler({IllegalStateException.class, NullPointerException.class})
     public ResponseEntity<?> exceptionHandlerMethod(Throwable e) {
         return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
