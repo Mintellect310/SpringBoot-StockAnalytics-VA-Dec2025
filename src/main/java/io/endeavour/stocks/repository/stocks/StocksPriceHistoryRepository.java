@@ -16,4 +16,12 @@ public interface StocksPriceHistoryRepository extends JpaRepository<StocksPriceH
     public List<FundamentalsPriceHistoryVO> getFundamentalPriceHistory(@Param(value = "fromDate") LocalDate startDate,
                                                                        @Param(value = "toDate") LocalDate endDate,
                                                                        @Param(value = "tickerSymbol") String tickerSymbol);
+
+    @Query(value = """
+        select
+              max(sph.tradingDate)
+        from
+              StocksPriceHistory sph
+        """)
+    public LocalDate getMaxTradingDate_tradingDate();
 }
