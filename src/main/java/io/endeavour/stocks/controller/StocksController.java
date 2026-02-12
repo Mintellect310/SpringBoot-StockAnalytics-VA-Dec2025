@@ -3,21 +3,25 @@ package io.endeavour.stocks.controller;
 import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
 import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
+import io.endeavour.stocks.request.FundamentalPriceHistoryRequestVO;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
 import io.endeavour.stocks.request.SpecificPriceHistoryVO;
 import io.endeavour.stocks.service.MarketAnalyticsService;
+import io.endeavour.stocks.validation.PriceHistoryValidator;
+import io.endeavour.stocks.validation.SpecificPriceHistoryValidator;
 import io.endeavour.stocks.vo.*;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,40 +29,61 @@ import java.util.Optional;
 @RequestMapping(value = "/stocks")
 public class StocksController {
 
-    // Define a LOGGER instance by passing your current class name
+    //Define a LOGGER instance by passing your current class name
     private static final Logger LOGGER = LoggerFactory.getLogger(StocksController.class);
 
     @Autowired
     MarketAnalyticsService marketAnalyticsService;
 
+    @Autowired
+    PriceHistoryValidator priceHistoryValidator;
+
+    @Autowired
+    SpecificPriceHistoryValidator specificPriceHistoryValidator;
+
+    /**
+     * Opening up layer 2 for @Valid Request VO's priceHistoryRequestVO and fundamentalPriceHistoryRequestVO and their
+     * corresponding endpoints
+     * @param binder
+     */
+    @InitBinder(value = {"priceHistoryRequestVO","fundamentalPriceHistoryRequestVO"})
+    protected void bindValidator(WebDataBinder binder){
+        binder.addValidators(priceHistoryValidator);
+    }
+
+    /**
+     * Opening up layer 2 for all specificPriceHistoryRequestVO Request VO's and its endpoint
+     * @param binder
+     */
+    @InitBinder(value = {"specificPriceHistoryRequestVO"})
+    protected void anotherBinder(WebDataBinder binder){
+        binder.addValidators(specificPriceHistoryValidator);
+    }
+
     @GetMapping(value = "/getSingleStockPriceHistory/{tickerSymbol}")
-    public List<StockPriceHistoryVO> getSingleStockPriceHistory(
-            @PathVariable(value = "tickerSymbol") String tickerSymbol,
-            @RequestParam(value = "fromDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate fromDate,
-            @RequestParam(value = "toDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate toDate,
-            @RequestParam(value = "sortColumn", required = false) Optional<String> sortColumn,
-            @RequestParam(value = "sortOrder", required = false) Optional<String> sortOrder
-    ) {
-        // StockPriceHistoryVO stockPriceHistoryVO = new StockPriceHistoryVO(tickerSymbol, tradingDate);
-        // stockPriceHistoryVO.setOpenPrice(new BigDecimal("100.89"));
-        // stockPriceHistoryVO.setHighPrice(new BigDecimal("101.96"));
-        // stockPriceHistoryVO.setLowPrice(new BigDecimal("0"));
-        // stockPriceHistoryVO.setClosePrice(new BigDecimal("0"));
-        // return stockPriceHistoryVO;
-
-        if (fromDate.isAfter(toDate)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromDate cannot be greater then toDate");
+    public List<StockPriceHistoryVO> getSingleStockPriceHistory(@PathVariable(value = "tickerSymbol") String tickerSymbol,
+                                                                @RequestParam(value = "fromDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate fromDate,
+                                                                @RequestParam(value = "toDate") @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate toDate,
+                                                                @RequestParam(value = "sortColumn", required = true) Optional<String> sortColumn,
+                                                                @RequestParam(value = "sortOrder",required = true) Optional<String> sortOrder)
+    {
+        //Input parameters validation
+        if(fromDate.isAfter(toDate)){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromDate cannot be greater than toDate");
         }
 
-        List<StockPriceHistoryVO> singlePriceHistoryList = marketAnalyticsService.getSinglePriceHistory(tickerSymbol, fromDate, toDate, sortColumn, sortOrder);
+        List<StockPriceHistoryVO> singlePriceHistoryList = marketAnalyticsService.getSinglePriceHistory
+                (tickerSymbol, fromDate, toDate, sortColumn, sortOrder);
 
-        // Checking response from lower layers before sending out
-        if(singlePriceHistoryList != null || singlePriceHistoryList.isEmpty()) {
-            LOGGER.error("No price history data returned from the database for Ticker Symbol {}, fromDate {}, toDate {}", tickerSymbol, fromDate, toDate);
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Could not find price history for given stock "+tickerSymbol+", between "+fromDate+" and "+toDate);
+        //Checking the response from lower layers before sending out
+        if(singlePriceHistoryList==null || singlePriceHistoryList.isEmpty()){
+            LOGGER.error("No Price History data returned from the database for Ticker Symbol {}, fromdate {}, toDate {}",
+                    tickerSymbol, fromDate, toDate);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Could not find Price History for given Stock "+tickerSymbol+
+                    ", fromDate "+fromDate+", toDate "+toDate);
         }
-
-        LOGGER.info("Retrieved {} stock price history records for ticker {} in the date range {} {}", singlePriceHistoryList.size(), tickerSymbol, fromDate, toDate);
+        LOGGER.info("Retrieved {} stock Price History records for ticker {} in the date range {} {}",
+                singlePriceHistoryList.size(), tickerSymbol, fromDate, toDate);
         return singlePriceHistoryList;
     }
 
@@ -69,21 +94,26 @@ public class StocksController {
      * @return
      */
     @PostMapping(value = "/getMultipleStockPriceHistory")
-    public List<StockPriceHistoryVO> getMultiplePriceHistory(@RequestBody PriceHistoryRequestVO priceHistoryRequestVO) {
-        LOGGER.info("Input List of Tickers: {}, fromDate: {}, toDate: {}", priceHistoryRequestVO.getTickersList(), priceHistoryRequestVO.getFromDate(), priceHistoryRequestVO.getToDate());
+    public List<StockPriceHistoryVO> getMultiplePriceHistory(@Valid @RequestBody PriceHistoryRequestVO priceHistoryRequestVO){
+//        LOGGER.debug("Entered method getMultiplePriceHistory in {}", getClass());
+        LOGGER.info("Input List of tickers : {}, fromDate : {}, toDate: {}", priceHistoryRequestVO.getTickersList(),
+                priceHistoryRequestVO.getFromDate(), priceHistoryRequestVO.getToDate());
+        System.out.println("Input List of tickers : "+priceHistoryRequestVO.getTickersList()+", fromDate : "+priceHistoryRequestVO.getFromDate()+
+                ", toDate : "+priceHistoryRequestVO.getToDate());
 
-        System.out.println("Input List of Tickers: " + priceHistoryRequestVO.getTickersList() + ", fromDate: " + priceHistoryRequestVO.getFromDate() + ", toDate: " + priceHistoryRequestVO.getToDate());
-
-        if (priceHistoryRequestVO.getFromDate().isAfter(priceHistoryRequestVO.getToDate())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromDate cannot be greater then toDate");
+        if(priceHistoryRequestVO.getFromDate().isAfter(priceHistoryRequestVO.getToDate())){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fromDate cannot be greater than toDate");
         }
 
         return marketAnalyticsService.getMultiplePriceHistory(priceHistoryRequestVO.getTickersList(),
                 priceHistoryRequestVO.getFromDate(),
-                priceHistoryRequestVO.getToDate()
-        );
+                priceHistoryRequestVO.getToDate());
     }
 
+    /**
+     * Web Method that gets all StockFundamentals data with names
+     * @return
+     */
     @GetMapping(value = "/getAllStockFundamentalsWithNames")
     public List<StockFundamentalsWithNameVO> getAllStockFundamentalsWithNames() {
         List<StockFundamentalsWithNameVO> allStockFundamentalsWithNames = marketAnalyticsService.getAllStockFundamentalsWithNames();
@@ -98,7 +128,7 @@ public class StocksController {
     }
 
     @GetMapping(value = "/getAllStockFundamentalsJPA")
-    public List<StockFundamentals> getAllStockFundamentalsJPA() {
+    public List<StockFundamentals> getAllStockFundamentalsJPA(){
         return marketAnalyticsService.getAllStockFundamentalsJPA();
     }
 
@@ -107,28 +137,21 @@ public class StocksController {
         return marketAnalyticsService.getAllStocks();
     }
 
-    @GetMapping(value = "/getStockFundamentalsForSector/{sectorId}")
-    public List<StockFundamentals> getStockFundamentalsForSector(@PathVariable(name = "sectorId") int sectorId) {
-        return marketAnalyticsService.getStockFundamentalsForSector(sectorId);
+    @GetMapping(value = "/getStockFundamentalsForSector")
+    public List<StockFundamentals> getStockFundamentalsForSector(@RequestParam(value = "sectorID") int sectorID){
+        return marketAnalyticsService.getStockFundamentalsForSector(sectorID);
     }
 
-    @PostMapping("/getSpecificStocksPriceHistory")
-    public ResponseEntity<StocksPriceHistory> getSpecificStocksPriceHistory(@RequestBody SpecificPriceHistoryVO requestVO) {
-        Optional<StocksPriceHistory> priceHistoryOptional =
-                marketAnalyticsService.getSpecificStocksPriceHistory(requestVO.getTickerSymbol(), requestVO.getTradingDate());
-
-        if(priceHistoryOptional.isPresent()) {
-            return ResponseEntity.of(priceHistoryOptional);
-        } else {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, String.format("Could not find price history for %s", requestVO));
-        }
+    @PostMapping(value = "/getSpecificStockPriceHistory")
+    public ResponseEntity<StocksPriceHistory> getSpecificStockPriceHistory(@Valid @RequestBody SpecificPriceHistoryVO specificPriceHistoryVO){
+        return ResponseEntity.of(
+                marketAnalyticsService.getSpecificStocksPriceHistory(specificPriceHistoryVO.getTickerSymbol(),
+                        specificPriceHistoryVO.getTradingDate()));
     }
 
-    @GetMapping("/getTopStockForEachSector")
-    public List<TopStockBySectorVO> getTopStockForEachSector() {
-        List<TopStockBySectorVO> topStockForEachSectorList = marketAnalyticsService.getTopStockForEachSector();
-        topStockForEachSectorList.sort(Comparator.comparing(TopStockBySectorVO::getSectorName));
-        return topStockForEachSectorList;
+    @GetMapping(value = "/getTopStockForEachSector")
+    public List<TopStockBySectorVO> getTopStockForEachSector(){
+        return marketAnalyticsService.getTopStockForEachSector();
     }
 
     @GetMapping("/getTop3StockForEachSector")
@@ -144,14 +167,14 @@ public class StocksController {
         return marketAnalyticsService.getFundamentalsPriceHistory(startDate, endDate, tickerSymbol);
     }
 
-    @GetMapping("/getTopNStocksNativeSQL/{n}")
-    public List<StockFundamentals> getTopNStocksNativeSQL(@PathVariable(name = "n") int limitValue) {
-        return marketAnalyticsService.getTopNStocksNativeSQL(limitValue);
+    @GetMapping(value = "/getTopNStocksNativeSQL/{limit}")
+    public List<StockFundamentals> getTopNStocksNativeSQL(@PathVariable(value = "limit") int num){
+        return marketAnalyticsService.getTopNStocksNativeSQL(num);
     }
 
-    @GetMapping("/getTopNStocksJPQL")
-    public List<StockFundamentals> getTopNStocksJPQL(@RequestParam(name = "n") int limitValue) {
-        return marketAnalyticsService.getTopNStocksJPQL(limitValue);
+    @GetMapping(value = "/getTopNStocksJPQL/{limit}")
+    public List<StockFundamentals> getTopNStocksJPQL(@PathVariable(value = "limit") int num){
+        return marketAnalyticsService.getTopNStocksJPQL(num);
     }
 
     @GetMapping("/getTopNStocksCriteriaAPI")
@@ -159,13 +182,22 @@ public class StocksController {
         return marketAnalyticsService.getTopNStocksCriteriaAPI(limitValue);
     }
 
-    @GetMapping("/getNonNullCurrentRatioStocks")
-    public List<StockFundamentals> getNonNullCurrentRatioStocks() {
+    @GetMapping(value = "/getNonNullCurrentRatioStocks")
+    public List<StockFundamentals> getNonNullCurrentRatioStocks(){
         return marketAnalyticsService.getNonNullCurrentRatioStocks();
     }
 
+
+    /**
+     * Exception handler method that captures 2 kinds of exceptions thrown anywhere in the code
+     * In this example, IllegalStateException and NullPointerException are captured and a
+     * Http Status code 400 for Bad Request is sent back
+     * @param e
+     * @return
+     */
     @ExceptionHandler({IllegalStateException.class, NullPointerException.class})
-    public ResponseEntity<?> exceptionHandlerMethod(Throwable e) {
+    public ResponseEntity<?> exceptionHandlerMethod(Throwable e){
         return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
     }
+
 }
