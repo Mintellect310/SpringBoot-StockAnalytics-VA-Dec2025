@@ -19,4 +19,11 @@ public interface StocksPriceHistoryRepository extends JpaRepository<StocksPriceH
         """)
     public LocalDate getMaxTradingDate_tradingDate();
 
+    @Query(value = """
+            select
+            min(sph.trading_date)
+            from
+            endeavour.stocks_price_history sph""", nativeQuery = true)
+    public LocalDate getMinTradingDate_tradingDate();
+
 }

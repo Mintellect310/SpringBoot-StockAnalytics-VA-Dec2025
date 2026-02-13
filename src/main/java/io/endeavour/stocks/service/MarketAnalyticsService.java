@@ -2,10 +2,7 @@ package io.endeavour.stocks.service;
 
 import io.endeavour.stocks.dao.PriceHistoryDAO;
 import io.endeavour.stocks.dao.StockFundamentalsDAO;
-import io.endeavour.stocks.entity.stocks.Sector;
-import io.endeavour.stocks.entity.stocks.StockFundamentals;
-import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
-import io.endeavour.stocks.entity.stocks.StocksPriceHistoryPK;
+import io.endeavour.stocks.entity.stocks.*;
 import io.endeavour.stocks.remote.StockCalculationsClient;
 import io.endeavour.stocks.remote.vo.CumulativeReturnRequestVO;
 import io.endeavour.stocks.remote.vo.CumulativeReturnResponseVO;
@@ -216,5 +213,81 @@ public class MarketAnalyticsService {
                 .toList();
 
         return finalOutputList;
+    }
+
+    public List<SubsectorTop5StocksVO> getTop5PerformingStocksBySubsector() {
+        List<StockFundamentals> stockFundamentalsList = stockFundamentalsRepository.findAll();
+
+        Map<Integer, List<StockFundamentals>> subsectorStockFundamentalsMap = stockFundamentalsList.stream()
+                .collect(Collectors.groupingBy(
+                        sf -> sf.getSubsector().getSubsectorId()
+                ));
+
+        Map<String, StockFundamentals> tickerSymbolSFMap = stockFundamentalsList.stream()
+                .collect(Collectors.toMap(StockFundamentals::getTickerSymbol, sf -> sf));
+
+        LocalDate startDate = stocksPriceHistoryRepository.getMinTradingDate_tradingDate();
+        LocalDate endDate = stocksPriceHistoryRepository.getMaxTradingDate_tradingDate();
+
+        Map<Integer, SubsectorTop5StocksVO> subsectorTop5StocksVOMap = new HashMap<>();
+        subsectorStockFundamentalsMap.forEach((subSectorId, sfList) -> {
+            List<String> tickersList = sfList.stream().map(StockFundamentals::getTickerSymbol).toList();
+
+            CumulativeReturnRequestVO requestVO = new CumulativeReturnRequestVO();
+            requestVO.setTickers(tickersList);
+
+            List<CumulativeReturnResponseVO> cumulativeReturnList = stockCalculationsClient.getCumulativeReturn(startDate, endDate, requestVO);
+            List<CumulativeReturnResponseVO> top5CRList = cumulativeReturnList.stream()
+                    .sorted(Comparator.comparing(CumulativeReturnResponseVO::getCumulativeReturn).reversed())
+                    .limit(5)
+                    .toList();
+
+
+            String subSectorName = sfList.get(0).getSubSectorName();
+            int subsectorId = sfList.get(0).getSubsector().getSubsectorId();
+            String sectorName = sfList.get(0).getSectorName();
+
+            SubsectorTop5StocksVO vo = new SubsectorTop5StocksVO(subSectorName, subsectorId, sectorName);
+            top5CRList.forEach(cumulativeReturnResponseVO -> {
+                String tickerSymbol = cumulativeReturnResponseVO.getTickerSymbol();
+                String tickerName = tickerSymbolSFMap.get(tickerSymbol).getTickerName();
+                BigDecimal cumulativeReturn = cumulativeReturnResponseVO.getCumulativeReturn();
+
+                vo.getTopStocks().add(new StockWithCumulativeReturnVO(tickerSymbol, tickerName, cumulativeReturn));
+            });
+            subsectorTop5StocksVOMap.put(subSectorId, vo);
+        });
+
+        // // Get cumulative returns of all tickers in stock fundamentals
+        // List<String> tickersList = stockFundamentalsList.stream()
+        //         .map(StockFundamentals::getTickerSymbol)
+        //         .toList();
+        //
+        // CumulativeReturnRequestVO requestVO = new CumulativeReturnRequestVO();
+        // requestVO.setTickers(tickersList);
+        //
+        // List<CumulativeReturnResponseVO> cumulativeReturnList = stockCalculationsClient.getCumulativeReturn(startDate, endDate, requestVO);
+        //
+        // // Convert this cumulative returns list into a Map
+        // Map<String, BigDecimal> cumulativeReturnMap = cumulativeReturnList.stream()
+        //         .collect(Collectors.toMap(CumulativeReturnResponseVO::getTickerSymbol,
+        //                 CumulativeReturnResponseVO::getCumulativeReturn));
+        //
+        //
+        // stockFundamentalsList.forEach(stockFundamentals -> {
+        //     String subSectorName = stockFundamentals.getSubSectorName();
+        //     int subSectorId = stockFundamentals.getSubsector().getSubsectorId();
+        //     String sectorName = stockFundamentals.getSectorName();
+        //
+        //     SubsectorTop5StocksVO vo = subsectorTop5StocksVOMap.computeIfAbsent(subSectorId,
+        //             (_subSectorId) -> new SubsectorTop5StocksVO(subSectorName, subSectorId, sectorName));
+        //
+        //     String tickerSymbol = stockFundamentals.getTickerSymbol();
+        //     String tickerName = stockFundamentals.getTickerName();
+        //     vo.getTopStocks().add(new StockWithCumulativeReturnVO(tickerSymbol,
+        //             tickerName, cumulativeReturnMap.get(tickerSymbol)));
+        // });
+
+        return new ArrayList<>(subsectorTop5StocksVOMap.values());
     }
 }

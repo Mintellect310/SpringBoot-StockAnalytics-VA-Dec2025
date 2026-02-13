@@ -3,7 +3,6 @@ package io.endeavour.stocks.controller;
 import io.endeavour.stocks.entity.stocks.Sector;
 import io.endeavour.stocks.entity.stocks.StockFundamentals;
 import io.endeavour.stocks.entity.stocks.StocksPriceHistory;
-import io.endeavour.stocks.request.FundamentalPriceHistoryRequestVO;
 import io.endeavour.stocks.request.PriceHistoryRequestVO;
 import io.endeavour.stocks.request.SpecificPriceHistoryVO;
 import io.endeavour.stocks.request.TopPerformingStocksRequestVO;
@@ -204,6 +203,11 @@ public class StocksController {
                 topPerformingStocksRequestVO.getToDate(),
                 topPerformingStocksRequestVO.getLimit()
         );
+    }
+
+    @GetMapping("/getTop5PerformingStocksBySubsector")
+    public List<SubsectorTop5StocksVO> getTop5PerformingStocksBySubsector() {
+        return marketAnalyticsService.getTop5PerformingStocksBySubsector();
     }
 
     /**
