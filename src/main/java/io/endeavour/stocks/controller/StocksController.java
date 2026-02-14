@@ -11,6 +11,8 @@ import io.endeavour.stocks.validation.PriceHistoryValidator;
 import io.endeavour.stocks.validation.SpecificPriceHistoryValidator;
 import io.endeavour.stocks.validation.TopPerformingStocksValidator;
 import io.endeavour.stocks.vo.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,6 +30,7 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping(value = "/stocks")
+@Tag(name = "Eureka Stocks API", description = "API that gives interesting insights into the US Stock Market")
 public class StocksController {
 
     //Define a LOGGER instance by passing your current class name
@@ -197,6 +200,9 @@ public class StocksController {
     }
 
     @PostMapping("/getTopNPerformingStocks")
+    @Operation(method = "getTopNPerformingStocks",
+    description = "Returns the top N best performing stocks in the entire marker by cumulative return for the given " +
+            "time period")
     public List<StockFundamentals> getTopNPerformingStocks(@RequestBody @Valid TopPerformingStocksRequestVO topPerformingStocksRequestVO) {
         return marketAnalyticsService.getTopNPerformingStocks(
                 topPerformingStocksRequestVO.getFromDate(),
@@ -208,6 +214,12 @@ public class StocksController {
     @GetMapping("/getTop5PerformingStocksBySubsector")
     public List<SubsectorTop5StocksVO> getTop5PerformingStocksBySubsector() {
         return marketAnalyticsService.getTop5PerformingStocksBySubsector();
+    }
+
+    @GetMapping("/getTopPerformingStocksEachSubSector/{fromDate}/{toDate}")
+    public List<SubsectorTop5StocksVO> getTopPerformingStocksEachSubSector(@PathVariable LocalDate fromDate,
+                                                                           @PathVariable LocalDate toDate) {
+        return marketAnalyticsService.getTopPerformingStocksEachSubSector(fromDate, toDate);
     }
 
     /**
