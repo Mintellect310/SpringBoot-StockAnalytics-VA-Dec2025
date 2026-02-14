@@ -1,5 +1,6 @@
 package io.endeavour.stocks.service;
 
+import io.endeavour.stocks.StockException;
 import io.endeavour.stocks.dao.PriceHistoryDAO;
 import io.endeavour.stocks.dao.StockFundamentalsDAO;
 import io.endeavour.stocks.entity.stocks.*;
@@ -246,10 +247,18 @@ public class MarketAnalyticsService {
 
         List<CumulativeReturnResponseVO> cumulativeReturnList = stockCalculationsClient.getCumulativeReturn(fromDate, toDate, requestVO);
 
+        if(cumulativeReturnList == null || cumulativeReturnList.isEmpty()) {
+            throw new StockException("Calculation API is down");
+        }
+
         // Convert above one-one list to a Map
         Map<String, BigDecimal> cumulativeReturnByTickerMap = cumulativeReturnList.stream()
-                .collect(Collectors.toMap(CumulativeReturnResponseVO::getTickerSymbol,
-                        CumulativeReturnResponseVO::getCumulativeReturn));
+                // code fix to handle the scenario when a null cumulative return is returned from the API call
+                .filter(cumulativeReturnResponseVO -> cumulativeReturnResponseVO.getCumulativeReturn() != null)
+                .collect(Collectors.toMap(
+                        CumulativeReturnResponseVO::getTickerSymbol,
+                        cumulativeReturnResponseVO -> cumulativeReturnResponseVO.getCumulativeReturn()
+                ));
 
         LOGGER.info("Received cumulative return response for {} stocks from the calculations API",
                 cumulativeReturnList.size());
