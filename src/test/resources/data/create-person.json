@@ -1,0 +1,15 @@
+{
+  "firstName": "Natasha",
+  "lastName": "Romanoff",
+  "dob": "1984-11-22",
+  "addressList": [
+    {
+      "line1": "890 Fifth Avenue",
+      "line2": "Apartment 12B",
+      "city": "New York",
+      "state": "NY",
+      "zipCode": 10065,
+      "addressType": "Home"
+    }
+  ]
+}
